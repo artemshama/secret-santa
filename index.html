@@ -247,7 +247,8 @@
           const assignments = {};
           for (const g of PEOPLE) {
             const p = await decText(fresh.players[g].shadow, roomId);
-            assignments[g] = await encText(p, pairs[g]);
+            // Исправлено: шифруем имя получателя ключом PIN дарителя
+            assignments[g] = await encText(pairs[g], p);
           }
           PEOPLE.forEach(n => delete fresh.players[n].shadow);
           fresh.assignments = assignments;
