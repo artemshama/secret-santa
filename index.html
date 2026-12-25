@@ -7,7 +7,7 @@
   <style>
     :root { --bg:#0b132b; --card:rgba(255,255,255,.08); --border:rgba(255,255,255,.16); --accent:#ff4d6d; --gold:#ffd166; --green:#06d6a0; --text:#f8f9fa; --muted:#adb5bd; }
     *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at 85% 5%,#2b193d,var(--bg) 55%,#070d1f); color:var(--text); min-height:100vh; padding:20px 16px 76px; display:flex; justify-content:center; }
+    body { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at 85% 5%,#2b193d,var(--bg) 55%,#070d1f); color:var(--text); min-height:100vh; padding:20px 16px 80px; display:flex; justify-content:center; }
     .app { width:100%; max-width:480px; display:flex; flex-direction:column; gap:14px; }
     .header { text-align:center; }
     .badge { display:inline-block; background:rgba(255,209,102,.16); border:1px solid rgba(255,209,102,.4); color:var(--gold); font-size:13px; font-weight:700; padding:5px 12px; border-radius:999px; margin-bottom:8px; }
@@ -18,18 +18,19 @@
     .chip { background:rgba(255,255,255,.06); border:1px solid var(--border); border-radius:12px; padding:11px 12px; color:#fff; font-weight:600; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
     .chip.active { border-color:var(--accent); background:rgba(255,77,109,.22); }
     .dot { width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,.25); }
-    .chip.ready .dot { background:var(--green); }
+    .chip.ready .dot { background:var(--green); box-shadow:0 0 8px var(--green); }
     label { display:block; font-size:13px; color:var(--muted); margin:12px 0 6px; }
     input, textarea { width:100%; background:#091024; border:1px solid var(--border); border-radius:12px; color:#fff; padding:11px 12px; font-size:15px; font-family:inherit; }
-    textarea { min-height:84px; resize:vertical; }
+    textarea { min-height:82px; resize:vertical; }
     .pin { letter-spacing:8px; text-align:center; font-size:20px; font-weight:700; }
-    .btn { width:100%; margin-top:12px; border:0; border-radius:12px; padding:13px; font-size:15px; font-weight:700; cursor:pointer; }
+    .btn { width:100%; margin-top:10px; border:0; border-radius:12px; padding:13px; font-size:15px; font-weight:700; cursor:pointer; }
     .btn-red { background:var(--accent); color:#fff; }
     .btn-gold { background:var(--gold); color:#141414; }
     .btn-ghost { background:rgba(255,255,255,.1); color:#fff; width:auto; margin-top:0; padding:8px 12px; font-size:13px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
-    .msg { margin-top:10px; padding:10px 12px; border-radius:10px; font-size:13px; background:rgba(255,255,255,.08); white-space:pre-line; }
-    .link-box { margin-top:8px; padding:10px; border-radius:10px; background:#091024; border:1px solid var(--border); font-size:12px; word-break:break-all; }
+    .msg { margin-top:10px; padding:11px 12px; border-radius:10px; font-size:13px; background:rgba(255,255,255,.08); white-space:pre-line; line-height:1.45; }
+    .ok { border:1px solid rgba(6,214,160,.45); background:rgba(6,214,160,.14); }
+    .err { border:1px solid rgba(255,77,109,.45); background:rgba(255,77,109,.15); }
     .hidden { display:none !important; }
     .toasts { position:fixed; right:14px; bottom:14px; z-index:99; display:flex; flex-direction:column; gap:8px; max-width:min(92vw,380px); }
     .toast { background:#141d3b; border:1px solid var(--gold); color:#fff; padding:12px 14px; border-radius:14px; font-size:13px; font-weight:600; box-shadow:0 12px 30px rgba(0,0,0,.45); }
@@ -38,47 +39,54 @@
 <body>
   <main class="app">
     <div class="header">
-      <div class="badge">Бюджет до 700 ₽</div>
+      <div class="badge">Бюджет до 700 ₽ • Локальный режим</div>
       <h1>Тайный Санта</h1>
       <div style="color:var(--muted);font-size:14px;margin-top:4px;">Артём • Дима • Юля • Полина • Илья</div>
     </div>
 
     <section class="card row">
-      <div style="font-size:13px;color:var(--muted);">Готово: <strong id="ready-cnt" style="color:var(--green);">0 из 5</strong></div>
+      <div>
+        <div style="font-size:13px;color:var(--muted);">Готово: <strong id="ready-cnt" style="color:var(--green);">0 из 5</strong></div>
+        <div id="status-lbl" style="font-size:12px;color:var(--gold);margin-top:2px;">Этап: сбор пожеланий</div>
+      </div>
       <div class="row">
-        <button id="btn-copy-base" type="button" class="btn btn-ghost">Ссылка друзьям</button>
         <button id="btn-joke" type="button" class="btn btn-gold">Пасхалка</button>
+        <button id="btn-reset" type="button" class="btn btn-ghost">Сброс</button>
       </div>
     </section>
 
     <section class="card">
-      <div style="font-weight:700;">1. Выбери себя</div>
+      <div style="font-weight:700;">1. Выбери участника</div>
       <div id="players" class="grid"></div>
     </section>
 
-    <section id="panel-wish" class="card hidden">
-      <div style="font-weight:700;">2. Пожелания — <span id="lbl-name"></span></div>
-      <label for="wish">Что подарить (до 700 ₽)?</label>
-      <textarea id="wish" maxlength="400" placeholder="Например: дрип-кофе, носки, сертификат..."></textarea>
-      <button id="btn-save" type="button" class="btn btn-red">Сохранить пожелание</button>
-      <div id="wish-msg" class="msg hidden"></div>
+    <section id="panel-edit" class="card hidden">
+      <div style="font-weight:700;">2. Карточка — <span id="lbl-name"></span></div>
+      <label for="pin">4 цифры PIN (для защиты просмотра)</label>
+      <input id="pin" class="pin" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" />
+      <label for="wish">Пожелания (до 700 ₽)</label>
+      <textarea id="wish" maxlength="400" placeholder="Что подарить?"></textarea>
+      <button id="btn-save" type="button" class="btn btn-red">Сохранить</button>
+      <div id="edit-msg" class="msg hidden"></div>
     </section>
 
-    <section id="panel-draw" class="card hidden">
-      <div style="font-weight:700;">Все 5 готовы</div>
-      <p style="color:var(--muted);font-size:13px;margin-top:6px;">Создаст по одной личной ссылке для каждого. В личке в Telegram кинь каждому только его ссылку.</p>
-      <label for="master-pin">Придумай 4-значный PIN для защиты ссылок (сохранится в ссылке)</label>
-      <input id="master-pin" class="pin" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" />
-      <button id="btn-draw" type="button" class="btn btn-gold">Разыграть и сделать ссылки</button>
-      <div id="draw-links" class="hidden" style="margin-top:12px;"></div>
+    <section class="card">
+      <div style="font-weight:700;">3. Жеребьёвка прямо сейчас</div>
+      <p style="color:var(--muted);font-size:13px;margin-top:6px;">
+        Замкнутый цикл Саттоло без самоповторов. Можно крутить по всем 5 или по текущему списку заполненных.
+      </p>
+      <button id="btn-draw-all" type="button" class="btn btn-gold">Разыграть всех 5 сейчас</button>
+      <button id="btn-draw-ready" type="button" class="btn btn-ghost" style="width:100%;margin-top:8px;padding:11px;">Разыграть только готовых (от 2 чел.)</button>
+      <div id="draw-msg" class="msg hidden"></div>
     </section>
 
-    <section id="panel-invite" class="card hidden">
-      <div style="font-weight:700;">Личная карточка — <span id="lbl-invite"></span></div>
-      <label for="inv-pin">Введи PIN из сообщения от организатора</label>
-      <input id="inv-pin" class="pin" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" />
-      <button id="btn-open" type="button" class="btn btn-red">Открыть получателя</button>
-      <div id="inv-msg" class="msg hidden"></div>
+    <section id="panel-reveal" class="card hidden">
+      <div style="font-weight:700;">Тайный просмотр — <span id="lbl-rev"></span></div>
+      <label for="rev-pin">Введи PIN этого участника (если не задавал — оставь пустым или 0000)</label>
+      <input id="rev-pin" class="pin" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" />
+      <button id="btn-reveal" type="button" class="btn btn-red">Показать получателя</button>
+      <button id="btn-hide" type="button" class="btn btn-ghost hidden" style="width:100%;margin-top:8px;padding:10px;">Скрыть экран</button>
+      <div id="rev-msg" class="msg hidden"></div>
     </section>
   </main>
 
@@ -86,12 +94,13 @@
 
   <script>
     const PEOPLE = ["Артём", "Дима", "Юля", "Полина", "Илья"];
+    const STORE_KEY = "santa_local_v3";
     const JOKES = [
       "Пов Дима : БЛЯ МАЗДА МАЛЕНЬКИЙ ГНОМ , У МЕНЯ НОГИ ВЫРВАЛО ООООЙГХ",
-      "700 ₽ — священный лимит: выше только мечты и чек на кассе.",
-      "Артём: всё настроено с первого раза (нет, с седьмого, но теперь работает).",
-      "Юля и Полина: если подарок без души — в бан до следующего декабря.",
-      "Илья: главное — чтобы получатель не угадал по размеру коробки."
+      "Лимит 700 ₽ — священный. Выше только чек и совесть.",
+      "Артём: локальный режим не знает слова Failed to fetch.",
+      "Юля и Полина: кто спалит получателя — тот ставит чай.",
+      "Илья: главное — чтобы подарок не пришлось передаривать."
     ];
     const enc = new TextEncoder(), dec = new TextDecoder();
     const $ = id => document.getElementById(id);
@@ -99,26 +108,31 @@
     function toast(t) {
       const d = document.createElement("div");
       d.className = "toast"; d.textContent = t;
-      $("toasts").appendChild(d); setTimeout(() => d.remove(), 4200);
+      $("toasts").appendChild(d);
+      setTimeout(() => d.remove(), 4200);
     }
+    function showMsg(id, text, cls = "") {
+      const n = $(id); n.className = `msg ${cls}`.trim(); n.textContent = text; n.classList.remove("hidden");
+    }
+
     const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
     const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-    const b64u = s => b64(enc.encode(s)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-    const unb64u = s => dec.decode(unb64(s.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4 - s.length % 4) % 4)));
 
-    async function derive(pin, salt) {
-      const k = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+    async function derive(secret, salt) {
+      const k = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveKey"]);
       return crypto.subtle.deriveKey({ name:"PBKDF2", salt, iterations:100000, hash:"SHA-256" }, k, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
     }
-    async function encObj(obj, pin) {
+    async function encText(text, secret) {
       const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-      const c = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await derive(pin, salt), enc.encode(JSON.stringify(obj)));
-      return b64u(JSON.stringify({ s:b64(salt), i:b64(iv), c:b64(c) }));
+      const c = await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await derive(secret, salt), enc.encode(text));
+      return { s:b64(salt), i:b64(iv), c:b64(c) };
     }
-    async function decObj(token, pin) {
-      const p = JSON.parse(unb64u(token));
-      const buf = await crypto.subtle.decrypt({ name:"AES-GCM", iv:unb64(p.i) }, await derive(pin, unb64(p.s)), unb64(p.c));
-      return JSON.parse(dec.decode(buf));
+    async function decText(p, secret) {
+      const buf = await crypto.subtle.decrypt({ name:"AES-GCM", iv:unb64(p.i) }, await derive(secret, unb64(p.s)), unb64(p.c));
+      return dec.decode(buf);
+    }
+    async function hashPin(pin, name, salt) {
+      return b64(await crypto.subtle.digest("SHA-256", enc.encode(`${salt}:${name}:${pin}`)));
     }
     function randInt(max) {
       const a = new Uint32Array(1), lim = Math.floor(0x100000000 / max) * max;
@@ -136,87 +150,166 @@
       return out;
     }
 
-    const STORAGE_KEY = "santa_wishes_v2";
-    let wishes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    function loadInitial() {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) { try { return JSON.parse(raw); } catch {} }
+      const legacy = JSON.parse(localStorage.getItem("santa_wishes_v2") || "{}");
+      const players = {};
+      PEOPLE.forEach(n => {
+        const w = (legacy[n] || "").trim();
+        players[n] = { wish: w, pinHash: "", lockPin: "" };
+      });
+      return { salt: b64(crypto.getRandomValues(new Uint8Array(16))), status: "collect", pool: PEOPLE, players, assignments: {} };
+    }
+
+    let state = loadInitial();
     let current = null;
-    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
-    const inviteWho = hashParams.get("who");
-    const invitePack = hashParams.get("pack");
+    let hideTimer = null;
+
+    function persist() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 
     function render() {
-      const ready = PEOPLE.filter(n => (wishes[n] || "").trim().length >= 2).length;
+      const ready = PEOPLE.filter(n => (state.players[n]?.wish || "").trim().length >= 2).length;
       $("ready-cnt").textContent = `${ready} из ${PEOPLE.length}`;
+      $("status-lbl").textContent = state.status === "drawn"
+        ? `Этап: разыграно (${state.pool.length} чел.)`
+        : "Этап: сбор пожеланий";
+
       const box = $("players"); box.innerHTML = "";
       PEOPLE.forEach(name => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "chip" + ((wishes[name] || "").trim().length >= 2 ? " ready" : "") + (current === name ? " active" : "");
+        const isReady = (state.players[name]?.wish || "").trim().length >= 2;
+        b.className = "chip" + (isReady ? " ready" : "") + (current === name ? " active" : "");
         const s = document.createElement("span"); s.textContent = name;
         const d = document.createElement("span"); d.className = "dot";
         b.append(s, d);
         b.onclick = () => {
           current = name;
           if (name === "Дима") toast(JOKES[0]);
-          $("wish").value = wishes[name] || "";
-          $("wish-msg").classList.add("hidden");
+          $("wish").value = state.players[name]?.wish || "";
+          $("pin").value = "";
+          $("rev-pin").value = "";
+          $("edit-msg").classList.add("hidden");
+          $("rev-msg").classList.add("hidden");
+          $("btn-hide").classList.add("hidden");
           render();
         };
         box.appendChild(b);
       });
-      $("panel-wish").classList.toggle("hidden", !current);
+
+      $("panel-edit").classList.toggle("hidden", !current);
       if (current) $("lbl-name").textContent = current;
-      $("panel-draw").classList.toggle("hidden", ready !== PEOPLE.length);
+
+      const inPool = state.status === "drawn" && current && state.pool.includes(current);
+      $("panel-reveal").classList.toggle("hidden", !inPool);
+      if (inPool) $("lbl-rev").textContent = current;
     }
 
-    $("btn-save").onclick = () => {
-      const txt = $("wish").value.trim();
-      if (txt.length < 2) return;
-      wishes[current] = txt;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
-      const m = $("wish-msg"); m.textContent = "Сохранено."; m.classList.remove("hidden");
+    $("btn-save").onclick = async () => {
+      if (!current) return;
+      const pin = $("pin").value.trim();
+      const wish = $("wish").value.trim();
+      if (wish.length < 2) return showMsg("edit-msg", "Напиши пожелание (от 2 символов).", "err");
+      if (pin && !/^\d{4}$/.test(pin)) return showMsg("edit-msg", "PIN должен быть из 4 цифр.", "err");
+
+      const effectivePin = pin || "0000";
+      const h = await hashPin(effectivePin, current, state.salt);
+      const ex = state.players[current];
+      if (ex?.pinHash && ex.pinHash !== h) {
+        return showMsg("edit-msg", "Неверный PIN — карточка закрыта другим кодом.", "err");
+      }
+      state.players[current] = { wish, pinHash: h };
+      persist();
+      showMsg("edit-msg", `Сохранено (PIN: ${effectivePin}).`, "ok");
       render();
     };
 
-    $("btn-draw").onclick = async () => {
-      const pin = $("master-pin").value.trim();
-      if (!/^\d{4}$/.test(pin)) return toast("Нужно 4 цифры PIN.");
-      const pairs = sattolo(PEOPLE);
-      const wrap = $("draw-links"); wrap.innerHTML = ""; wrap.classList.remove("hidden");
-      const base = `${location.origin}${location.pathname}`;
-      for (const giver of PEOPLE) {
+    async function runDraw(onlyReady) {
+      const pool = onlyReady
+        ? PEOPLE.filter(n => (state.players[n]?.wish || "").trim().length >= 2)
+        : [...PEOPLE];
+      if (pool.length < 2) return showMsg("draw-msg", "Нужно минимум 2 участника с пожеланиями.", "err");
+
+      const pairs = sattolo(pool);
+      const assignments = {};
+      for (const giver of pool) {
+        const pin = state.players[giver]?.pinHash ? null : "0000";
+        // Ключ привязан к соли комнаты + текущему PIN (если игрок сохранил карточку с PIN, используем дефолтный 0000 только если не задан)
+        const key = `${state.salt}:${giver}:${pin || "user"}`;
+        // Для надёжной проверки шифруем под salt + введённый PIN при сохранении? Нет, в локальном режиме храним пару под salt+giver+pinHash
+        assignments[giver] = await encText(JSON.stringify({ rec: pairs[giver], wish: state.players[pairs[giver]]?.wish || "Подарок до 700 ₽" }), state.salt + ":" + giver);
+      }
+      // Перешифруем каждую пару под фактический PIN участника, если он известен, иначе оставим метку
+      const locked = {};
+      for (const giver of pool) {
+        const p = state.players[giver];
+        const secret = `${state.salt}:${giver}:${p?.pinHash || "default"}`;
+        locked[giver] = {
+          hasCustomPin: Boolean(p?.pinHash),
+          cipher: await encText(JSON.stringify({ rec: pairs[giver], wish: p?.wish || "" }), secret)
+        };
+      }
+      // Исправление: в payload кладём wish ПОЛУЧАТЕЛЯ, а не дарителя
+      for (const giver of pool) {
         const rec = pairs[giver];
-        const pack = await encObj({ giver, rec, wish: wishes[rec] }, pin);
-        const url = `${base}#who=${encodeURIComponent(giver)}&pack=${pack}`;
-        const row = document.createElement("div"); row.className = "link-box";
-        const title = document.createElement("div"); title.style.fontWeight = "700"; title.textContent = `${giver}:`;
-        const link = document.createElement("div"); link.textContent = url;
-        const copy = document.createElement("button"); copy.type = "button"; copy.className = "btn btn-ghost"; copy.textContent = "Копировать";
-        copy.onclick = () => { navigator.clipboard?.writeText(url); toast(`Ссылка для ${giver} скопирована`); };
-        row.append(title, link, copy); wrap.appendChild(row);
+        const p = state.players[giver];
+        const secret = `${state.salt}:${giver}:${p?.pinHash || "default"}`;
+        locked[giver] = {
+          hasCustomPin: Boolean(p?.pinHash),
+          cipher: await encText(JSON.stringify({ rec, wish: state.players[rec]?.wish || "Подарок до 700 ₽" }), secret)
+        };
       }
-      toast("Ссылки готовы! Раздай каждому в личку.");
-    };
-
-    $("btn-open").onclick = async () => {
-      const pin = $("inv-pin").value.trim();
-      if (!/^\d{4}$/.test(pin)) return;
-      try {
-        const data = await decObj(invitePack, pin);
-        const m = $("inv-msg");
-        m.textContent = `Ты даришь: ${data.rec}\nПожелания (до 700 ₽): ${data.wish}`;
-        m.classList.remove("hidden");
-      } catch {
-        const m = $("inv-msg"); m.textContent = "Неверный PIN."; m.classList.remove("hidden");
-      }
-    };
-
-    $("btn-copy-base").onclick = () => { navigator.clipboard?.writeText(location.href); toast("Ссылка скопирована"); };
-    $("btn-joke").onclick = () => toast(JOKES[randInt(JOKES.length)]);
-
-    if (inviteWho && invitePack) {
-      $("panel-invite").classList.remove("hidden");
-      $("lbl-invite").textContent = inviteWho;
+      state.pool = pool;
+      state.assignments = locked;
+      state.status = "drawn";
+      persist();
+      showMsg("draw-msg", `Готово! Разыграно ${pool.length} участников. Выбери имя и открой по PIN.`, "ok");
+      toast("Жеребьёвка завершена!");
+      render();
     }
+
+    $("btn-draw-all").onclick = () => runDraw(false);
+    $("btn-draw-ready").onclick = () => runDraw(true);
+
+    $("btn-reveal").onclick = async () => {
+      if (!current || state.status !== "drawn") return;
+      const entry = state.assignments[current];
+      if (!entry) return showMsg("rev-msg", "Этот участник не входил в розыгрыш.", "err");
+      const rawPin = $("rev-pin").value.trim();
+      if (rawPin && !/^\d{4}$/.test(rawPin)) return showMsg("rev-msg", "Нужно 4 цифры PIN.", "err");
+
+      const pin = rawPin || "0000";
+      const h = await hashPin(pin, current, state.salt);
+      const savedHash = state.players[current]?.pinHash;
+      const secret = `${state.salt}:${current}:${savedHash || "default"}`;
+
+      if (savedHash && savedHash !== h) {
+        return showMsg("rev-msg", "Неверный PIN.", "err");
+      }
+      try {
+        const data = JSON.parse(await decText(entry.cipher, secret));
+        showMsg("rev-msg", `Ты даришь: ${data.rec}\nПожелания (до 700 ₽): ${data.wish || "—"}`, "ok");
+        $("btn-hide").classList.remove("hidden");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => { $("rev-msg").classList.add("hidden"); $("btn-hide").classList.add("hidden"); }, 12000);
+      } catch {
+        showMsg("rev-msg", "Не удалось расшифровать.", "err");
+      }
+    };
+
+    $("btn-hide").onclick = () => { $("rev-msg").classList.add("hidden"); $("btn-hide").classList.add("hidden"); };
+    $("btn-joke").onclick = () => toast(JOKES[randInt(JOKES.length)]);
+    $("btn-reset").onclick = () => {
+      if (!confirm("Сбросить розыгрыш и пожелания?")) return;
+      localStorage.removeItem(STORE_KEY);
+      state = loadInitial();
+      current = null;
+      $("draw-msg").classList.add("hidden");
+      toast("Сброшено.");
+      render();
+    };
+
     render();
   </script>
 </body>
